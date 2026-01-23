@@ -14,7 +14,7 @@ import org.springframework.web.servlet.ModelAndView;
 @Controller
 public class BatchController {
 	//상용자정보 서비스 클래스 호출
-    @Autowired
+    /* @Autowired
     BatchService batchService;
     
 	@RequestMapping(value = "/excel/processCargo.do", method = {RequestMethod.GET, RequestMethod.POST})
@@ -110,5 +110,5 @@ public class BatchController {
         }
         return msgMap;
 
-    }
+    }*/
 }
