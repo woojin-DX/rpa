@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class BatchScheduler {
-	@Autowired
+	/*@Autowired
     BatchService batchService;
 	
 	@Scheduled(cron = "0 5,35 * * * MON-FRI")
@@ -91,6 +91,6 @@ public class BatchScheduler {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
+    }*/
     
 }
