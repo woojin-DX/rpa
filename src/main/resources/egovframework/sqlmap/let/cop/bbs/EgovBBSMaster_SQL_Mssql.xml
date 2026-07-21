@@ -106,24 +106,24 @@
 	
 	<resultMap id="passList" class="egovframework.let.cop.bbs.service.BoardMasterVO">
 		<result property="t3HBlNo" column="T3HBLNO" columnIndex="1"/>
-		<result property="t4SingoNo" column="T4SINGONO" columnIndex="2"/>
-		<result property="t4SGSG" column="T4SGSG" columnIndex="3"/>
-		<result property="t4SingoDt" column="T4SINGODT" columnIndex="4"/>
-		<result property="t4CifUsd" column="T4CIFUSD" columnIndex="5"/>
+		<result property="t4TgYcDt" column="T4TGYCDT" columnIndex="2"/>
+		<result property="t4SinGoJa" column="T4SINGOJA" columnIndex="3"/>
+		<result property="t4SingoNo" column="T4SINGONO" columnIndex="4"/>
+		<result property="t4SGSG" column="T4SGSG" columnIndex="5"/>
+		<result property="t4SingoDt" column="T4SINGODT" columnIndex="6"/>
+		<result property="t4CifUsd" column="T4CIFUSD" columnIndex="7"/>
 		
-		<result property="t4CifKrw" column="T4CIFKRW" columnIndex="6"/>
-		<result property="t4BGSGP" column="T4BGSGP" columnIndex="7"/>
-		<result property="t4GwanSe" column="T4GWANSE" columnIndex="8"/>
-		<result property="t4Bugase" column="T4BUGASE" columnIndex="9"/>
-		<result property="t1PoNo" column="T1PONO" columnIndex="10"/>
+		<result property="t4CifKrw" column="T4CIFKRW" columnIndex="8"/>
+		<result property="t4BGSGP" column="T4BGSGP" columnIndex="9"/>
+		<result property="t4GwanSe" column="T4GWANSE" columnIndex="10"/>
+		<result property="t4Bugase" column="T4BUGASE" columnIndex="11"/>
+		<result property="t1PoNo" column="T1PONO" columnIndex="12"/>
 		
-		<result property="t1PoLineNo" column="T1POLINENO" columnIndex="11"/>
-		<result property="t4LanNo2" column="T4LANNO2" columnIndex="12"/>
-		<result property="t4HeangNo" column="T4HEANGNO" columnIndex="13"/>
-		<result property="t4GSY" column="T4GSY" columnIndex="14"/>
+		<result property="t1PoLineNo" column="T1POLINENO" columnIndex="13"/>
+		<result property="t4LanNo2" column="T4LANNO2" columnIndex="14"/>
+		<result property="t4HeangNo" column="T4HEANGNO" columnIndex="15"/>
+		<result property="t4GSY" column="T4GSY" columnIndex="16"/>
 		
-		<result property="t4TgYcDt" column="T4TGYCDT" columnIndex="15"/>
-		<result property="t4SinGoJa" column="T4SINGOJA" columnIndex="16"/>
 		<!-- 2025-11-20 추가  -->
 		<result property="t4SJGSE" column="t4SJGSE" columnIndex="17"/>
 	</resultMap>
@@ -493,7 +493,9 @@
 		<![CDATA[
 			
 			WITH T1 AS (
-					SELECT CARRY,IV_NO,PO_NO,PO_LINE_NO,ITEM_CD,SUM(CAST(REPLACE(QTY,',','') AS float))   QTY
+					SELECT 
+					ROW_NUMBER() OVER(PARTITION BY CARRY,IV_NO,ITEM_CD,sum(cast(replace (QTY, ',', '') as float)) ORDER BY PO_NO ASC) as rnum,
+					CARRY,IV_NO,PO_NO,PO_LINE_NO,ITEM_CD,SUM(CAST(REPLACE(QTY,',','') AS float))   QTY
 					FROM  IMS_RPA_IMPORT_NOTIFY
 					WHERE DEL_YN IS  NULL
 					GROUP BY CARRY,IV_NO,PO_NO,PO_LINE_NO,ITEM_CD
@@ -507,13 +509,19 @@
 					),
 			T4 AS (
 
-			SELECT    DISTINCT *,REPLACE(d270,' ','') d270_KEY FROM IMS_RPA_CUSTOMS_AGENT
+			SELECT    DISTINCT *, REPLACE(d270,' ','') d270_KEY,
+					  CONVERT(NVARCHAR, d267) + CONVERT(NVARCHAR, d268) as seq_key
+			FROM IMS_RPA_CUSTOMS_AGENT
 			WHERE  DEL_YN IS  NULL
 			AND isdate(d32) = 1
 			AND isdate(d125) = 1
 			
 			)  
-			SELECT   DISTINCT   H_BL_NO	 t3HBlNo		
+			SELECT  t3HBlNo, t4TgYcDt, t4SinGoJa, t4SingoNo, t4SGSG, t4SingoDt, t4CifUsd, t4CifKrw, t4BGSGP, t4GwanSe, t4Bugase
+					, t1PoNo, t1PoLineNo, t4LanNo2, t4HeangNo, t4GSY, t4SJGSE
+			FROM
+			(SELECT   DISTINCT ROW_NUMBER() OVER(PARTITION BY T1.IV_NO,T1.PO_NO, T1.PO_LINE_NO,T4.d270_KEY ORDER BY T4.seq_key ASC) as rnum   
+						,H_BL_NO	 t3HBlNo		
 						,FORMAT(CONVERT(date, d32),'yyyy.MM.dd')	t4TgYcDt
 						,IIF(d3 LIKE '%신대동%', '60747', IIF(d3 LIKE '%더블유%', '43199', d3))	t4SinGoJa
 						,d1     	t4SingoNo
@@ -530,6 +538,7 @@
 						,d268	 t4HeangNo
 						,d196	t4GSY
 						,RTRIM(LTRIM(STR(REPLACE(d201,',',''), 50, 0)))		t4SJGSE
+						,T1.rnum as t1rnum
 			FROM 	 T3
 					,T1
 					,T4
@@ -538,6 +547,8 @@
 			AND   T1.QTY = T4.d276   
 			AND   T1.ITEM_CD = t4.d270_KEY
 			AND T3.H_BL_NO = #searchBlNo#
+			) AS pl_tot
+			WHERE (rnum = 1 and t1rnum = 1) or (rnum = 2 and t1rnum = 2)
 			ORDER BY t4LanNo2,t4HeangNo
 			 
 		]]>
